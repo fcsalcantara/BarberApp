@@ -1,154 +1,65 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-
-// ========================================
 // TELAS DO APLICATIVO
-// ========================================
-
-import TelaLogin from './screens/TelaLogin';
-import TelaCliente from './screens/TelaCliente';
-import TelaLoginBarbeiro from './screens/TelaLoginBarbeiro';
+import TelaAgendaBarbeiro from './screens/TelaAgendaBarbeiro';
 import TelaAgendamento from './screens/TelaAgendamento';
-import TelaSucesso from './screens/TelaSucesso';
-import TelaMarcacoes from './screens/TelaMarcacoes';
-import TelaPerfil from './screens/TelaPerfil';
+import TelaCliente from './screens/TelaCliente';
+import TelaCadastro from './screens/TelaCadastro';
+import TelaCadastroBarbeiro from './screens/TelaCadastroBarbeiro';
 import TelaGestaoBarbeiro from './screens/TelaGestaoBarbeiro';
 import TelaHorariosBarbeiro from './screens/TelaHorariosBarbeiro';
-import TelaAgendaBarbeiro from './screens/TelaAgendaBarbeiro';
+import TelaLogin from './screens/TelaLogin';
+import TelaLoginBarbeiro from './screens/TelaLoginBarbeiro';
+import TelaMarcacoes from './screens/TelaMarcacoes';
+import TelaPerfil from './screens/TelaPerfil';
+import TelaSucesso from './screens/TelaSucesso';
 
-
-// ========================================
-// CRIAÇÃO DO NAVEGADOR
-// ========================================
-
+// NAVEGADOR DE TELAS
 const Stack = createNativeStackNavigator();
 
-
-// ========================================
-// APLICATIVO PRINCIPAL
-// ========================================
-
 export default function App() {
-
   return (
     <NavigationContainer>
+      {/* CONFIGURAÇÃO DA NAVEGAÇÃO */}
 
-      {/* ========================================
-          CONFIGURAÇÃO DA NAVEGAÇÃO
-      ======================================== */}
-
-      <Stack.Navigator
-        initialRouteName="Login"
-
-        screenOptions={{
-          // Remove o cabeçalho padrão
-          headerShown: false,
-        }}
+      <Stack.Navigator initialRouteName="Login"
+        // Remove o cabeçalho padrão
+        screenOptions={{ headerShown: false }}
       >
 
+        {/* LOGIN DO CLIENTE */}
+        <Stack.Screen name="Login" component={TelaLogin} />
+        <Stack.Screen name="Cadastro" component={TelaCadastro} />
 
-        {/* ========================================
-            LOGIN DO CLIENTE
-        ======================================== */}
+        {/* ÁREA DO CLIENTE */}
+        <Stack.Screen name="ClientHome" component={TelaCliente} />
 
-        <Stack.Screen
-          name="Login"
-          component={TelaLogin}
-        />
+        {/* LOGIN DO BARBEIRO */}
+        <Stack.Screen name="BarberLogin" component={TelaLoginBarbeiro} />
 
+        {/* AGENDAMENTO */}
+        <Stack.Screen name="Agendamento" component={TelaAgendamento} />
 
-        {/* ========================================
-            ÁREA DO CLIENTE
-        ======================================== */}
+        {/* SUCESSO DO AGENDAMENTO */}
+        <Stack.Screen name="Sucesso" component={TelaSucesso} />
 
-        <Stack.Screen
-          name="ClientHome"
-          component={TelaCliente}
-        />
+        {/* MINHAS MARCAÇÕES */}
+        <Stack.Screen name="Marcacoes" component={TelaMarcacoes} />
 
+        {/* PERFIL DO CLIENTE */}
+        <Stack.Screen name="Perfil" component={TelaPerfil} />
 
-        {/* ========================================
-            LOGIN DO BARBEIRO
-        ======================================== */}
+        {/* GESTÃO DA BARBEARIA */}
+        <Stack.Screen name="GestaoBarbeiro" component={TelaGestaoBarbeiro} />
+        <Stack.Screen name="CadastroBarbeiro" component={TelaCadastroBarbeiro} />
 
-        <Stack.Screen
-          name="BarberLogin"
-          component={TelaLoginBarbeiro}
-        />
+        {/* HORÁRIOS DO BARBEIRO */}
+        <Stack.Screen name="HorariosBarbeiro" component={TelaHorariosBarbeiro} />
 
-
-        {/* ========================================
-            AGENDAMENTO
-        ======================================== */}
-
-        <Stack.Screen
-          name="Agendamento"
-          component={TelaAgendamento}
-        />
-
-
-        {/* ========================================
-            SUCESSO DO AGENDAMENTO
-        ======================================== */}
-
-        <Stack.Screen
-          name="Sucesso"
-          component={TelaSucesso}
-        />
-
-
-        {/* ========================================
-            MINHAS MARCAÇÕES
-        ======================================== */}
-
-        <Stack.Screen
-          name="Marcacoes"
-          component={TelaMarcacoes}
-        />
-
-
-        {/* ========================================
-            PERFIL DO CLIENTE
-        ======================================== */}
-
-        <Stack.Screen
-          name="Perfil"
-          component={TelaPerfil}
-        />
-
-
-        {/* ========================================
-            GESTÃO DA BARBEARIA
-        ======================================== */}
-
-        <Stack.Screen
-          name="GestaoBarbeiro"
-          component={TelaGestaoBarbeiro}
-        />
-
-
-        {/* ========================================
-            HORÁRIOS DO BARBEIRO
-        ======================================== */}
-
-        <Stack.Screen
-          name="HorariosBarbeiro"
-          component={TelaHorariosBarbeiro}
-        />
-
-
-        {/* ========================================
-            AGENDA DO BARBEIRO
-        ======================================== */}
-
-        <Stack.Screen
-          name="AgendaBarbeiro"
-          component={TelaAgendaBarbeiro}
-        />
-
+        {/* AGENDA DO BARBEIRO */}
+        <Stack.Screen name="AgendaBarbeiro" component={TelaAgendaBarbeiro} />
       </Stack.Navigator>
-
     </NavigationContainer>
   );
 }

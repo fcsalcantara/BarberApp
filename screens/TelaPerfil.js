@@ -32,6 +32,7 @@ import {
   bancoDeDados,
   autenticacao,
 } from '../firebase';
+import { updateProfile } from 'firebase/auth';
 
 
 // ========================================
@@ -117,6 +118,9 @@ export default function TelaPerfil({ navigation }) {
         const usuarioLogado =
           autenticacao.currentUser;
 
+        setNome(usuarioLogado?.displayName || '');
+        setEmail(usuarioLogado?.email || '');
+
 
         // ========================================
         // BUSCAR NO FIRESTORE
@@ -146,7 +150,7 @@ export default function TelaPerfil({ navigation }) {
             );
 
             setEmail(
-              perfil.email || ''
+              usuarioLogado?.email || perfil.email || ''
             );
 
             setCelular(
@@ -266,74 +270,21 @@ export default function TelaPerfil({ navigation }) {
   // ========================================
 
   async function salvarPerfil() {
-
+    const nomeSalvo = nome.trim();
+    if (!nomeSalvo) { Alert.alert('Atenção', 'Digite seu nome antes de salvar o perfil.'); return; }
     try {
-
-      const perfil = {
-        nome,
-        email,
-        celular,
-        dataNascimento,
-        foto,
-      };
-
-
-      // ========================================
-      // SALVAR NO ASYNCSTORAGE
-      // ========================================
-
-      await AsyncStorage.setItem(
-        'perfilUsuario',
-        JSON.stringify(perfil)
-      );
-
-
-      // ========================================
-      // USUÁRIO LOGADO
-      // ========================================
-
-      const usuarioLogado =
-        autenticacao.currentUser;
-
-
-      // ========================================
-      // SALVAR NO FIRESTORE
-      // ========================================
-
+      const usuarioLogado = autenticacao.currentUser;
+      const perfil = { nome: nomeSalvo, email: usuarioLogado?.email || email.trim(), celular: celular.trim(), dataNascimento, foto };
+      await AsyncStorage.setItem('perfilUsuario', JSON.stringify(perfil));
       if (usuarioLogado) {
-
-        await setDoc(
-          doc(
-            bancoDeDados,
-            'usuarios',
-            usuarioLogado.uid
-          ),
-          perfil
-        );
+        await updateProfile(usuarioLogado, { displayName: nomeSalvo });
+        await setDoc(doc(bancoDeDados, 'usuarios', usuarioLogado.uid), perfil, { merge: true });
       }
-
-
-      // ========================================
-      // CONFIRMAÇÃO
-      // ========================================
-
-      Alert.alert(
-        'Perfil salvo',
-        'Seus dados foram salvos com sucesso!'
-      );
-
+      setNome(nomeSalvo); setEmail(perfil.email);
+      Alert.alert('Perfil salvo', 'Seus dados foram salvos com sucesso!');
     } catch (erro) {
-
-      console.log(
-        'Erro ao salvar perfil:',
-        erro
-      );
-
-
-      Alert.alert(
-        'Erro',
-        'Não foi possível salvar o perfil.'
-      );
+      console.log('Erro ao salvar perfil:', erro);
+      Alert.alert('Erro', 'Não foi possível salvar o perfil.');
     }
   }
 
@@ -451,6 +402,10 @@ export default function TelaPerfil({ navigation }) {
         Meu Perfil
       </Text>
 
+      <Text style={estilos.detalheConta}>
+        Conta: {email || 'E-mail não informado'}
+      </Text>
+
 
       {/* ========================================
           FOTO DE PERFIL
@@ -499,6 +454,7 @@ export default function TelaPerfil({ navigation }) {
         onChangeText={setEmail}
         keyboardType="email-address"
         autoCapitalize="none"
+        editable={!autenticacao.currentUser}
       />
 
 
@@ -604,6 +560,8 @@ const estilos = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
   },
+
+  detalheConta: { color: '#999999', fontSize: 14, textAlign: 'center', marginTop: 8, marginBottom: 8 },
 
   fotoPerfil: {
     width: 120,

@@ -664,9 +664,9 @@ export default function TelaAgendamento({ navigation }) {
       // SUCESSO
       // ----------------------------------------------
 
-      navigation.navigate(
-        'Sucesso'
-      );
+      navigation.navigate('Sucesso', {
+        agendamento: { id: referenciaAgendamento.id, ...agendamento },
+      });
 
     } catch (erro) {
 

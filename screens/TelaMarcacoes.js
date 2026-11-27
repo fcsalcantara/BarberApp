@@ -22,6 +22,9 @@ import {
   bancoDeDados,
   autenticacao,
 } from '../firebase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
+import { agendamentoAindaVaiAcontecer, converterDataHoraAgendamento } from '../utils/agendamentos';
 
 
 // ========================================
@@ -35,6 +38,7 @@ export default function TelaMarcacoes({ navigation }) {
 
   // Controla o cancelamento
   const [cancelando, setCancelando] = useState(false);
+  const [mostrarHistorico, setMostrarHistorico] = useState(false);
 
 
   // ========================================
@@ -90,6 +94,12 @@ export default function TelaMarcacoes({ navigation }) {
           );
 
 
+        listaAgendamentos.sort((a, b) => {
+          const dataA = converterDataHoraAgendamento(a.data, a.hora)?.getTime() || 0;
+          const dataB = converterDataHoraAgendamento(b.data, b.hora)?.getTime() || 0;
+          return dataA - dataB;
+        });
+
         setMarcacoes(
           listaAgendamentos
         );
@@ -117,6 +127,11 @@ export default function TelaMarcacoes({ navigation }) {
   // ========================================
 
   function confirmarCancelamento(agendamento) {
+
+    if (agendamento.status !== 'confirmado' || !agendamentoAindaVaiAcontecer(agendamento)) {
+      Alert.alert('Cancelamento indisponível', 'Só é possível cancelar agendamentos futuros.');
+      return;
+    }
 
     Alert.alert(
 
@@ -176,6 +191,11 @@ export default function TelaMarcacoes({ navigation }) {
       const usuarioLogado =
         autenticacao.currentUser;
 
+
+      if (agendamento.status !== 'confirmado' || !agendamentoAindaVaiAcontecer(agendamento)) {
+        Alert.alert('Cancelamento indisponível', 'Só é possível cancelar agendamentos futuros.');
+        return;
+      }
 
       if (!usuarioLogado) {
 
@@ -348,6 +368,16 @@ export default function TelaMarcacoes({ navigation }) {
 
       await lote.commit();
 
+      try {
+        const chaveLembrete = `lembreteAgendamento:${agendamento.id}`;
+        const identificadorLembrete = await AsyncStorage.getItem(chaveLembrete);
+        if (identificadorLembrete) {
+          await Notifications.cancelScheduledNotificationAsync(identificadorLembrete);
+          await AsyncStorage.removeItem(chaveLembrete);
+        }
+      } catch (erroNotificacao) {
+        console.log('Não foi possível cancelar o lembrete local:', erroNotificacao);
+      }
 
       // ========================================
       // MENSAGEM
@@ -421,8 +451,17 @@ export default function TelaMarcacoes({ navigation }) {
 
 
       <Text style={estilos.subtitulo}>
-        Seus próximos agendamentos
+        Consulte seus próximos horários e atendimentos anteriores
       </Text>
+
+      <View style={estilos.abas}>
+        <TouchableOpacity style={[estilos.aba, !mostrarHistorico && estilos.abaSelecionada]} onPress={() => setMostrarHistorico(false)}>
+          <Text style={estilos.textoAba}>Próximos</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[estilos.aba, mostrarHistorico && estilos.abaSelecionada]} onPress={() => setMostrarHistorico(true)}>
+          <Text style={estilos.textoAba}>Histórico</Text>
+        </TouchableOpacity>
+      </View>
 
 
       {/* ========================================
@@ -431,7 +470,10 @@ export default function TelaMarcacoes({ navigation }) {
 
       <FlatList
 
-        data={marcacoes}
+        data={marcacoes.filter((item) => {
+          const futuro = item.status === 'confirmado' && agendamentoAindaVaiAcontecer(item);
+          return mostrarHistorico ? !futuro : futuro;
+        })}
 
         keyExtractor={(item) =>
           item.id
@@ -440,7 +482,7 @@ export default function TelaMarcacoes({ navigation }) {
         ListEmptyComponent={
 
           <Text style={estilos.semMarcacoes}>
-            Você ainda não possui agendamentos.
+            {mostrarHistorico ? 'Você ainda não possui atendimentos no histórico.' : 'Você não possui próximos agendamentos.'}
           </Text>
 
         }
@@ -508,7 +550,7 @@ export default function TelaMarcacoes({ navigation }) {
                 BOTÃO CANCELAR
             ======================================== */}
 
-            {item.status === 'confirmado' && (
+            {item.status === 'confirmado' && agendamentoAindaVaiAcontecer(item) && (
 
               <TouchableOpacity
 
@@ -540,6 +582,12 @@ export default function TelaMarcacoes({ navigation }) {
             {/* ========================================
                 MENSAGEM SE JÁ FOI CANCELADO
             ======================================== */}
+
+            {item.status === 'confirmado' && !agendamentoAindaVaiAcontecer(item) && (
+              <Text style={estilos.textoExpirado}>
+                O horário já passou; o cancelamento não está disponível.
+              </Text>
+            )}
 
             {item.status === 'cancelado' && (
 
@@ -665,6 +713,18 @@ const estilos = StyleSheet.create({
     fontStyle: 'italic',
   },
 
+
+  textoExpirado: {
+    color: '#999999',
+    fontSize: 13,
+    marginTop: 15,
+    fontStyle: 'italic',
+  },
+
+  abas: { flexDirection: 'row', marginBottom: 16, backgroundColor: '#1C1C1C', borderRadius: 10, padding: 4 },
+  aba: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 8 },
+  abaSelecionada: { backgroundColor: '#D4AF37' },
+  textoAba: { color: '#FFFFFF', fontWeight: 'bold' },
 
   semMarcacoes: {
     color: '#999999',

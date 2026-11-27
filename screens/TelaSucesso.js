@@ -9,6 +9,8 @@ import {
 
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { converterDataHoraAgendamento } from '../utils/agendamentos';
 
 // Configuração das notificações
 Notifications.setNotificationHandler({
@@ -20,56 +22,59 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export default function TelaSucesso({ navigation }) {
+export default function TelaSucesso({ navigation, route }) {
+  const agendamento = route?.params?.agendamento;
 
-  // Executa quando a tela é aberta
   useEffect(() => {
-    realizarVibracao();
-    enviarNotificacao();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    enviarNotificacoes();
   }, []);
 
-  // Vibração de sucesso
-  async function realizarVibracao() {
-    await Haptics.notificationAsync(
-      Haptics.NotificationFeedbackType.Success
-    );
-  }
-
-  // Envia a notificação do agendamento
-  async function enviarNotificacao() {
+  async function enviarNotificacoes() {
     try {
-      const permissao =
-        await Notifications.requestPermissionsAsync();
+      const permissao = await Notifications.requestPermissionsAsync();
+      if (permissao.status !== 'granted') return;
 
-      if (permissao.status !== 'granted') {
-        return;
-      }
+      await Notifications.setNotificationChannelAsync('agendamentos', {
+        name: 'Agendamentos',
+        importance: Notifications.AndroidImportance.HIGH,
+      });
 
-      // Cria o canal de notificações
-      await Notifications.setNotificationChannelAsync(
-        'agendamentos',
-        {
-          name: 'Agendamentos',
-          importance:
-            Notifications.AndroidImportance.HIGH,
-        }
-      );
-
-      // Envia a notificação
+      const resumo = agendamento
+        ? ` Serviço: ${agendamento.servico}. Data: ${agendamento.data}, às ${agendamento.hora}.`
+        : '';
       await Notifications.scheduleNotificationAsync({
         content: {
-          title: '💈 BarberApp',
-          body:
-            'Seu agendamento foi realizado com sucesso!',
+          title: 'Agendamento confirmado',
+          body: `Seu horário foi reservado com sucesso.${resumo}`,
+          data: { agendamentoId: agendamento?.id || null },
         },
         trigger: null,
       });
 
+      if (!agendamento?.id) return;
+      const dataHora = converterDataHoraAgendamento(agendamento.data, agendamento.hora);
+      if (!dataHora) return;
+      const agora = Date.now();
+      const umaHoraAntes = dataHora.getTime() - 60 * 60 * 1000;
+      const dezMinutosAntes = dataHora.getTime() - 10 * 60 * 1000;
+      const horarioLembrete = umaHoraAntes > agora ? umaHoraAntes : dezMinutosAntes;
+      if (horarioLembrete <= agora) return;
+
+      const identificador = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: 'Lembrete de agendamento',
+          body: `Seu atendimento de ${agendamento.servico} está marcado para ${agendamento.data} às ${agendamento.hora}.`,
+          data: { agendamentoId: agendamento.id },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: Math.ceil((horarioLembrete - Date.now()) / 1000),
+        },
+      });
+      await AsyncStorage.setItem(`lembreteAgendamento:${agendamento.id}`, identificador);
     } catch (erro) {
-      console.log(
-        'Erro ao enviar notificação:',
-        erro
-      );
+      console.log('Erro ao programar notificações:', erro);
     }
   }
 

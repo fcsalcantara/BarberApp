@@ -9,7 +9,7 @@ import {
   Alert,
 } from 'react-native';
 
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 
 import { autenticacao } from '../firebase';
 
@@ -69,6 +69,30 @@ export default function TelaLogin({ navigation }) {
 
     }
   };
+
+
+  async function recuperarSenha() {
+    const emailInformado = email.trim();
+
+    if (!emailInformado) {
+      Alert.alert('Atenção', 'Digite seu e-mail para receber o link de recuperação.');
+      return;
+    }
+
+    try {
+      autenticacao.languageCode = 'pt-BR';
+      await sendPasswordResetEmail(autenticacao, emailInformado);
+      Alert.alert(
+        'E-mail enviado',
+        'Se houver uma conta associada a esse endereço, você receberá um link para redefinir sua senha.'
+      );
+    } catch (erro) {
+      const mensagem = erro.code === 'auth/invalid-email'
+        ? 'Digite um endereço de e-mail válido.'
+        : 'Não foi possível enviar o e-mail. Verifique sua conexão e tente novamente.';
+      Alert.alert('Erro na recuperação', mensagem);
+    }
+  }
 
 
   return (
@@ -138,8 +162,23 @@ export default function TelaLogin({ navigation }) {
           Login protegido pelo Firebase
         </Text>
 
+        <TouchableOpacity onPress={recuperarSenha}>
+          <Text style={estilos.linkRecuperacao}>
+            Esqueceu sua senha?
+          </Text>
+        </TouchableOpacity>
+
       </View>
 
+
+      <TouchableOpacity
+        style={estilos.criarConta}
+        onPress={() => navigation.navigate('Cadastro')}
+      >
+        <Text style={estilos.textoCriarConta}>
+          Ainda não tem conta? Criar cadastro
+        </Text>
+      </TouchableOpacity>
 
       {/* Acesso exclusivo do barbeiro */}
 
@@ -240,6 +279,25 @@ const estilos = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     marginTop: 14,
+  },
+
+  linkRecuperacao: {
+    color: '#D4AF37',
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 14,
+    textDecorationLine: 'underline',
+  },
+
+  criarConta: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+
+  textoCriarConta: {
+    color: '#D4AF37',
+    fontWeight: 'bold',
+    textAlign: 'center',
   },
 
   acessoBarbeiro: {

@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 import {
@@ -7,19 +8,10 @@ import {
   StyleSheet,
 } from 'react-native';
 
-
-// ========================================
-// TELA DE GESTÃO DA BARBEARIA
-// ========================================
-
 export default function TelaGestaoBarbeiro({ navigation }) {
 
   return (
     <View style={estilos.container}>
-
-      {/* ========================================
-          TÍTULO DA TELA
-      ======================================== */}
 
       <Text style={estilos.titulo}>
         Área da Barbearia
@@ -29,101 +21,68 @@ export default function TelaGestaoBarbeiro({ navigation }) {
         Gestão dos barbeiros
       </Text>
 
-
-      {/* ========================================
-          HORÁRIOS DISPONÍVEIS
-      ======================================== */}
+      <TouchableOpacity
+        style={estilos.botao}
+        onPress={() => navigation.navigate('CadastroBarbeiro')}
+      >
+        <Text style={estilos.icone}>➕</Text>
+        <View>
+          <Text style={estilos.tituloBotao}>
+            Cadastrar Novo Barbeiro
+          </Text>
+          <Text style={estilos.textoBotao}>
+            Adicione profissionais à equipe
+          </Text>
+        </View>
+      </TouchableOpacity>
 
       <TouchableOpacity
         style={estilos.botao}
-        onPress={() =>
-          navigation.navigate('HorariosBarbeiro')
-        }
+        onPress={() => navigation.navigate('HorariosBarbeiro')}
       >
-
-        <Text style={estilos.icone}>
-          🕐
-        </Text>
-
+        <Text style={estilos.icone}>🕐</Text>
         <View>
-
           <Text style={estilos.tituloBotao}>
             Horários Disponíveis
           </Text>
-
           <Text style={estilos.textoBotao}>
             Cadastre os horários de atendimento
           </Text>
-
         </View>
-
       </TouchableOpacity>
-
-
-      {/* ========================================
-          MINHA AGENDA
-      ======================================== */}
 
       <TouchableOpacity
         style={estilos.botao}
-        onPress={() =>
-          navigation.navigate('AgendaBarbeiro')
-        }
+        onPress={() => navigation.navigate('AgendaBarbeiro')}
       >
-
-        <Text style={estilos.icone}>
-          📅
-        </Text>
-
+        <Text style={estilos.icone}>📅</Text>
         <View>
-
           <Text style={estilos.tituloBotao}>
             Minha Agenda
           </Text>
-
           <Text style={estilos.textoBotao}>
             Veja os agendamentos dos clientes
           </Text>
-
         </View>
-
       </TouchableOpacity>
-
-
-      {/* ========================================
-          MEU PERFIL
-      ======================================== */}
 
       <TouchableOpacity
         style={estilos.botao}
+        onPress={() => navigation.navigate('Perfil')}
       >
-
-        <Text style={estilos.icone}>
-          👤
-        </Text>
-
+        <Text style={estilos.icone}>👤</Text>
         <View>
-
           <Text style={estilos.tituloBotao}>
             Meu Perfil
           </Text>
-
           <Text style={estilos.textoBotao}>
             Consulte seus dados
           </Text>
-
         </View>
-
       </TouchableOpacity>
-
-
-      {/* ========================================
-          ENCERRAR SESSÃO
-      ======================================== */}
 
       <TouchableOpacity
         style={estilos.botaoSair}
-
         onPress={() =>
           navigation.reset({
             index: 0,
@@ -131,25 +90,17 @@ export default function TelaGestaoBarbeiro({ navigation }) {
           })
         }
       >
-
         <Text style={estilos.textoSair}>
           🚪 Encerrar sessão
         </Text>
-
       </TouchableOpacity>
 
     </View>
   );
 }
 
-
-// ========================================
-// ESTILOS DA TELA
-// ========================================
-
 const estilos = StyleSheet.create({
 
-  // Tela principal
   container: {
     flex: 1,
     backgroundColor: '#111111',
@@ -157,8 +108,6 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
 
-
-  // Título principal
   titulo: {
     color: '#D4AF37',
     fontSize: 28,
@@ -166,64 +115,48 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
   },
 
-
-  // Texto abaixo do título
   subtitulo: {
     color: '#999999',
     fontSize: 16,
     textAlign: 'center',
     marginTop: 8,
-    marginBottom: 30,
+    marginBottom: 20,
   },
 
-
-  // Botões principais
   botao: {
     backgroundColor: '#1C1C1C',
     borderRadius: 12,
-    padding: 18,
-    marginTop: 15,
-
+    padding: 16,
+    marginTop: 10,
     flexDirection: 'row',
     alignItems: 'center',
-
     borderWidth: 1,
     borderColor: '#333333',
   },
 
-
-  // Ícone dos botões
   icone: {
     fontSize: 28,
     marginRight: 15,
   },
 
-
-  // Título dentro dos botões
   tituloBotao: {
     color: '#FFFFFF',
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: 'bold',
   },
 
-
-  // Descrição dentro dos botões
   textoBotao: {
     color: '#777777',
     fontSize: 12,
     marginTop: 5,
   },
 
-
-  // Botão de encerrar sessão
   botaoSair: {
-    marginTop: 25,
+    marginTop: 20,
     padding: 15,
     alignItems: 'center',
   },
 
-
-  // Texto de encerrar sessão
   textoSair: {
     color: '#D4AF37',
     fontSize: 16,

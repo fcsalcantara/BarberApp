@@ -15,19 +15,21 @@ import {
   query,
   where,
   onSnapshot,
-  updateDoc,
   doc,
   getDocs,
+  writeBatch,
 } from 'firebase/firestore';
 
 import {
   bancoDeDados,
   autenticacao,
 } from '../firebase';
+import { agendamentoAindaVaiAcontecer, converterDataHoraAgendamento } from '../utils/agendamentos';
 
 export default function TelaAgendaBarbeiro() {
   const [agendamentos, setAgendamentos] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [mostrarHistorico, setMostrarHistorico] = useState(false);
 
   useEffect(() => {
     const barbeiroLogado = autenticacao.currentUser;
@@ -51,10 +53,9 @@ export default function TelaAgendaBarbeiro() {
         }));
 
         lista.sort((a, b) => {
-          const dataA = `${a.data} ${a.hora}`;
-          const dataB = `${b.data} ${b.hora}`;
-
-          return dataA.localeCompare(dataB);
+          const dataA = converterDataHoraAgendamento(a.data, a.hora)?.getTime() || 0;
+          const dataB = converterDataHoraAgendamento(b.data, b.hora)?.getTime() || 0;
+          return dataA - dataB;
         });
 
         setAgendamentos(lista);
@@ -70,6 +71,11 @@ export default function TelaAgendaBarbeiro() {
   }, []);
 
   function cancelarMarcacao(item) {
+    if (item.status !== 'confirmado' || !agendamentoAindaVaiAcontecer(item)) {
+      Alert.alert('Cancelamento indisponível', 'Só é possível cancelar agendamentos futuros.');
+      return;
+    }
+
     Alert.alert(
       'Cancelar marcação',
       `Deseja cancelar o horário de ${item.data} às ${item.hora} para ${item.clienteEmail}?`,
@@ -89,57 +95,46 @@ export default function TelaAgendaBarbeiro() {
 
   async function realizarCancelamento(item) {
     try {
-      // Atualiza o agendamento
-      await updateDoc(
-        doc(bancoDeDados, 'agendamentos', item.id),
-        {
-          status: 'cancelado',
-        }
-      );
+      if (item.status !== 'confirmado' || !agendamentoAindaVaiAcontecer(item)) {
+        Alert.alert('Cancelamento indisponível', 'Só é possível cancelar agendamentos futuros.');
+        return;
+      }
 
-      // Procura o horário correspondente
       const consultaHorarios = query(
         collection(bancoDeDados, 'horarios'),
-        where('barbeiroId', '==', item.barbeiroId)
+        where('barbeiroId', '==', item.barbeiroId),
+        where('data', '==', item.data),
+        where('hora', '==', item.hora)
       );
-
       const resultadoHorarios = await getDocs(consultaHorarios);
 
-      for (const documento of resultadoHorarios.docs) {
-        const horario = documento.data();
-
-        if (
-          horario.data === item.data &&
-          horario.hora === item.hora
-        ) {
-          await updateDoc(
-            doc(bancoDeDados, 'horarios', documento.id),
-            {
-              status: 'disponivel',
-            }
-          );
-
-          break;
-        }
+      if (resultadoHorarios.empty) {
+        Alert.alert('Erro', 'O horário original não foi encontrado.');
+        return;
       }
+
+      const lote = writeBatch(bancoDeDados);
+      lote.update(doc(bancoDeDados, 'agendamentos', item.id), {
+        status: 'cancelado',
+      });
+      lote.update(doc(bancoDeDados, 'horarios', resultadoHorarios.docs[0].id), {
+        status: 'disponivel',
+      });
+      await lote.commit();
 
       Alert.alert(
         'Marcação cancelada',
         'O agendamento foi cancelado e o horário voltou a ficar disponível.'
       );
-
     } catch (erro) {
       console.log('Erro ao cancelar marcação:', erro);
-
-      Alert.alert(
-        'Erro',
-        'Não foi possível cancelar a marcação.'
-      );
+      Alert.alert('Erro', 'Não foi possível cancelar a marcação.');
     }
   }
 
   function renderizarAgendamento({ item }) {
     const cancelado = item.status === 'cancelado';
+    const encerrado = item.status === 'confirmado' && !agendamentoAindaVaiAcontecer(item);
 
     return (
       <View style={styles.card}>
@@ -172,10 +167,18 @@ export default function TelaAgendaBarbeiro() {
         >
           {cancelado
             ? '❌ Cancelado'
-            : '✅ Confirmado'}
+            : encerrado
+              ? '⏱ Encerrado'
+              : '✅ Confirmado'}
         </Text>
 
-        {!cancelado && (
+        {encerrado && (
+          <Text style={styles.textoExpirado}>
+            O horário já passou; o cancelamento não está disponível.
+          </Text>
+        )}
+
+        {!cancelado && !encerrado && (
           <TouchableOpacity
             style={styles.botaoCancelar}
             onPress={() => cancelarMarcacao(item)}
@@ -213,20 +216,39 @@ export default function TelaAgendaBarbeiro() {
       </Text>
 
       <Text style={styles.subtitulo}>
-        Agendamentos dos seus clientes
+        Próximos atendimentos e histórico da barbearia
       </Text>
+
+      <View style={styles.abas}>
+        <TouchableOpacity style={[styles.aba, !mostrarHistorico && styles.abaSelecionada]} onPress={() => setMostrarHistorico(false)}>
+          <Text style={styles.textoAba}>Próximos</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.aba, mostrarHistorico && styles.abaSelecionada]} onPress={() => setMostrarHistorico(true)}>
+          <Text style={styles.textoAba}>Histórico</Text>
+        </TouchableOpacity>
+      </View>
 
       {agendamentos.length === 0 ? (
         <View style={styles.vazio}>
           <Text style={styles.vazioTexto}>
-            Nenhum agendamento encontrado.
+            {mostrarHistorico ? 'Nenhum atendimento no histórico.' : 'Nenhum próximo agendamento.'}
           </Text>
         </View>
       ) : (
         <FlatList
-          data={agendamentos}
+          data={agendamentos.filter((item) => {
+            const futuro = item.status === 'confirmado' && agendamentoAindaVaiAcontecer(item);
+            return mostrarHistorico ? !futuro : futuro;
+          })}
           keyExtractor={(item) => item.id}
           renderItem={renderizarAgendamento}
+          ListEmptyComponent={(
+            <View style={styles.vazio}>
+              <Text style={styles.vazioTexto}>
+                {mostrarHistorico ? 'Nenhum atendimento no histórico.' : 'Nenhum próximo agendamento.'}
+              </Text>
+            </View>
+          )}
           contentContainerStyle={styles.lista}
         />
       )}
@@ -257,6 +279,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 25,
   },
+
+  abas: { flexDirection: 'row', marginBottom: 16, backgroundColor: '#1C1C1C', borderRadius: 10, padding: 4 },
+  aba: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 8 },
+  abaSelecionada: { backgroundColor: '#D4AF37' },
+  textoAba: { color: '#FFFFFF', fontWeight: 'bold' },
 
   lista: {
     paddingBottom: 30,
@@ -296,6 +323,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
     marginTop: 5,
+  },
+
+  textoExpirado: {
+    color: '#999999',
+    fontSize: 13,
+    marginTop: 12,
+    fontStyle: 'italic',
   },
 
   statusCancelado: {
